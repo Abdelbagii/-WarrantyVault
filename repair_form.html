@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Edit Repair Record — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="page-eyebrow">Repair Record</p>
+    <h1 class="page-title">Edit Service Record</h1>
+  </div>
+  <a href="javascript:history.back()" class="btn btn-ghost">← Back</a>
+</div>
+
+<div class="form-card" style="max-width:680px">
+  <form method="POST">
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">Service Date <span class="req">*</span></label>
+        <input class="form-input" type="date" name="service_date"
+               value="{{ repair.service_date }}" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Service Center <span class="req">*</span></label>
+        <input class="form-input" type="text" name="service_center"
+               value="{{ repair.service_center }}" required />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Issue Description <span class="req">*</span></label>
+      <input class="form-input" type="text" name="issue"
+             value="{{ repair.issue }}" required />
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">Cost (RM)</label>
+        <input class="form-input" type="number" name="cost"
+               value="{{ '%.2f' | format(repair.cost) }}" step="0.01" min="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-input" name="status">
+          {% for s in ['Pending','Completed','Cancelled'] %}
+          <option value="{{ s }}" {% if repair.status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <textarea class="form-input form-textarea" name="notes">{{ repair.notes or '' }}</textarea>
+    </div>
+
+    <div class="form-actions">
+      <a href="javascript:history.back()" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

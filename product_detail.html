@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — WarrantyVault{% endblock %}
+
+{% block content %}
+<!-- ── PAGE HEADER ── -->
+<div class="page-header">
+  <div>
+    <p class="page-eyebrow">{{ product.brand }} · {{ product.category }}</p>
+    <h1 class="page-title detail-title">{{ product.name }}</h1>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('product_edit', pid=product.id) }}" class="btn btn-ghost">Edit</a>
+    <a href="{{ url_for('products_list') }}" class="btn btn-ghost">← Back</a>
+  </div>
+</div>
+
+<!-- ── WARRANTY STATUS BANNER ── -->
+<div class="warranty-banner warranty-banner-{{ product.status | lower | replace(' ', '-') }}">
+  <div class="warranty-banner-left">
+    <span class="status-pill status-{{ product.status | lower | replace(' ', '-') }} pill-lg">
+      {{ product.status }}
+    </span>
+    <div>
+      <p class="banner-expiry-label">Warranty expires</p>
+      <p class="banner-expiry-date">{{ product.warranty_expiry }}</p>
+    </div>
+  </div>
+  <div class="banner-days">
+    {% if product.days_left is not none %}
+      {% if product.days_left < 0 %}
+        <span class="days-big text-red">{{ product.days_left|abs }}</span>
+        <span class="days-unit">days ago</span>
+      {% elif product.days_left == 0 %}
+        <span class="days-big text-amber">Today</span>
+      {% else %}
+        <span class="days-big {% if product.status == 'Expiring Soon' %}text-amber{% else %}text-teal{% endif %}">
+          {{ product.days_left }}
+        </span>
+        <span class="days-unit">days left</span>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── DETAILS GRID ── -->
+<div class="detail-grid">
+
+  <!-- Left: product info -->
+  <div class="detail-col">
+    <div class="detail-card">
+      <h2 class="detail-card-title">Product Details</h2>
+      <dl class="detail-list">
+        <div class="detail-row">
+          <dt>Product Name</dt>
+          <dd>{{ product.name }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Brand</dt>
+          <dd>{{ product.brand }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Category</dt>
+          <dd>{{ product.category }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Serial Number</dt>
+          <dd>
+            {% if product.serial_number %}
+            <code class="serial-value">{{ product.serial_number }}</code>
+            {% else %}—{% endif %}
+          </dd>
+        </div>
+        <div class="detail-row">
+          <dt>Store / Retailer</dt>
+          <dd>{{ product.store_name or '—' }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Purchase Date</dt>
+          <dd>{{ product.purchase_date }}</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Warranty Expiry</dt>
+          <dd>{{ product.warranty_expiry }}</dd>
+        </div>
+        {% if product.notes %}
+        <div class="detail-row detail-row-notes">
+          <dt>Notes</dt>
+          <dd>{{ product.notes }}</dd>
+        </div>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+
+  <!-- Right: receipt -->
+  <div class="detail-col">
+    <div class="detail-card">
+      <h2 class="detail-card-title">Receipt / Proof of Purchase</h2>
+      {% if product.receipt_filename %}
+        {% set ext = product.receipt_filename.rsplit('.', 1)[1].lower() %}
+        {% if ext in ['jpg','jpeg','png','gif','webp'] %}
+          <a href="{{ url_for('uploaded_file', filename=product.receipt_filename) }}" target="_blank">
+            <img src="{{ url_for('uploaded_file', filename=product.receipt_filename) }}"
+                 alt="Receipt" class="receipt-full-img" />
+          </a>
+        {% else %}
+          <a href="{{ url_for('uploaded_file', filename=product.receipt_filename) }}"
+             target="_blank" class="pdf-block">
+            <span class="pdf-icon">📄</span>
+            <span>View PDF Receipt</span>
+          </a>
+        {% endif %}
+        <a href="{{ url_for('product_edit', pid=product.id) }}"
+           class="btn btn-ghost btn-sm-full" style="margin-top:14px;">Replace Receipt</a>
+      {% else %}
+        <div class="no-receipt">
+          <p class="no-receipt-icon">🧾</p>
+          <p class="no-receipt-text">No receipt uploaded yet.</p>
+          <a href="{{ url_for('product_edit', pid=product.id) }}" class="btn btn-ghost">Upload Receipt</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ── SERVICE / REPAIR HISTORY ── -->
+<section class="repair-section">
+  <div class="section-header">
+    <h2 class="section-title">Service & Repair History
+      <span class="count-chip">{{ repairs|length }}</span>
+    </h2>
+    <button class="btn btn-primary btn-sm-add" onclick="toggleAddRepair()">+ Add Record</button>
+  </div>
+
+  <!-- Add repair form (hidden by default) -->
+  <div class="repair-form-wrap" id="addRepairForm" style="display:none">
+    <form method="POST" action="{{ url_for('repair_add', pid=product.id) }}">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Service Date <span class="req">*</span></label>
+          <input class="form-input" type="date" name="service_date" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Service Center <span class="req">*</span></label>
+          <input class="form-input" type="text" name="service_center"
+                 placeholder="e.g. Apple Authorized Service" required />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Issue Description <span class="req">*</span></label>
+          <input class="form-input" type="text" name="issue"
+                 placeholder="e.g. Screen cracked" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cost (RM)</label>
+          <input class="form-input" type="number" name="cost"
+                 placeholder="0.00" step="0.01" min="0" />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-input" name="status">
+            <option value="Pending">Pending</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <input class="form-input" type="text" name="notes" placeholder="Optional notes" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" onclick="toggleAddRepair()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Record</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Repair records table -->
+  {% if repairs %}
+  <div class="table-wrap">
+    <table class="repair-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Service Center</th>
+          <th>Issue</th>
+          <th>Cost</th>
+          <th>Status</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in repairs %}
+        <tr>
+          <td class="td-date">{{ r.service_date }}</td>
+          <td>{{ r.service_center }}</td>
+          <td>{{ r.issue }}</td>
+          <td class="td-cost">RM {{ '%.2f' | format(r.cost) }}</td>
+          <td>
+            <span class="repair-status repair-status-{{ r.status | lower }}">{{ r.status }}</span>
+          </td>
+          <td class="td-notes">{{ r.notes or '—' }}</td>
+          <td class="td-actions">
+            <a href="{{ url_for('repair_edit', rid=r.id) }}" class="btn-sm btn-ghost-sm">Edit</a>
+            <form method="POST" action="{{ url_for('repair_delete', rid=r.id) }}"
+                  onsubmit="return confirmDelete('this repair record')">
+              <button type="submit" class="btn-sm btn-danger">Del</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-repairs">
+    <p>No service or repair records yet. Click <strong>+ Add Record</strong> to log one.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleAddRepair() {
+  const form = document.getElementById('addRepairForm');
+  form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  if (form.style.display === 'block') {
+    form.querySelector('input[type=date]').focus();
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+</script>
+{% endblock %}

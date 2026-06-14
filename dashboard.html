@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="page-eyebrow">Overview</p>
+    <h1 class="page-title">Dashboard</h1>
+  </div>
+  <a href="{{ url_for('product_create') }}" class="btn btn-primary">+ Add Product</a>
+</div>
+
+<!-- ── STAT CARDS ── -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon-wrap stat-icon-blue">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22">
+        <rect x="2" y="3" width="16" height="14" rx="2"/>
+        <path d="M6 3v14M10 7h4M10 11h4"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Total Products</p>
+      <p class="stat-value">{{ total_products }}</p>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon-wrap stat-icon-teal">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22">
+        <path d="M10 2l2 6h6l-5 3.5 2 6L10 14l-5 3.5 2-6L2 8h6z"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Active Warranties</p>
+      <p class="stat-value">{{ active_count }}</p>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon-wrap stat-icon-amber">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22">
+        <circle cx="10" cy="10" r="8"/>
+        <path d="M10 6v4.5l3 3"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Expiring Soon</p>
+      <p class="stat-value">{{ expiring_count }}</p>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon-wrap stat-icon-red">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22">
+        <circle cx="10" cy="10" r="8"/>
+        <path d="M10 6v4M10 14h.01"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Expired</p>
+      <p class="stat-value">{{ expired_count }}</p>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon-wrap stat-icon-purple">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22">
+        <path d="M4 17V7l6-4 6 4v10"/>
+        <rect x="7" y="11" width="6" height="6" rx="1"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Repair Records</p>
+      <p class="stat-value">{{ total_repairs }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── EXPIRING SOON ALERT ── -->
+{% if expiring_soon %}
+<div class="alert-section">
+  <div class="alert-header">
+    <div class="alert-pulse"></div>
+    <h2 class="alert-title">⚠ Warranties Expiring Within 30 Days</h2>
+  </div>
+  <div class="alert-list">
+    {% for p in expiring_soon %}
+    <a href="{{ url_for('product_detail', pid=p.id) }}" class="alert-item">
+      <div class="alert-item-left">
+        <span class="alert-item-name">{{ p.name }}</span>
+        <span class="alert-item-brand">{{ p.brand }} · {{ p.category }}</span>
+      </div>
+      <div class="alert-item-right">
+        <span class="status-pill status-expiring">Expiring Soon</span>
+        <span class="days-chip">
+          {% if p.days_left == 0 %}Today!
+          {% elif p.days_left == 1 %}1 day left
+          {% else %}{{ p.days_left }} days left{% endif %}
+        </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ── QUICK LINKS ── -->
+{% if total_products == 0 %}
+<div class="empty-state">
+  <div class="empty-icon">🛡️</div>
+  <h2 class="empty-title">No products yet</h2>
+  <p class="empty-sub">Add your first product to start tracking warranties and service records.</p>
+  <a href="{{ url_for('product_create') }}" class="btn btn-primary">+ Add Your First Product</a>
+</div>
+{% else %}
+<div class="dash-links">
+  <a href="{{ url_for('products_list') }}"               class="dash-link-card">View all products →</a>
+  <a href="{{ url_for('products_list', status='Active') }}" class="dash-link-card">Active warranties →</a>
+  <a href="{{ url_for('products_list', status='Expired') }}" class="dash-link-card">Expired warranties →</a>
+</div>
+{% endif %}
+{% endblock %}

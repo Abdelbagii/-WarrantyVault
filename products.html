@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Products — WarrantyVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="page-eyebrow">Inventory</p>
+    <h1 class="page-title">Products</h1>
+  </div>
+  <a href="{{ url_for('product_create') }}" class="btn btn-primary">+ Add Product</a>
+</div>
+
+<!-- ── SEARCH & FILTER BAR ── -->
+<form method="GET" class="search-bar">
+  <div class="search-input-wrap">
+    <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+      <circle cx="9" cy="9" r="6"/><path d="M15 15l-3-3"/>
+    </svg>
+    <input class="search-input" type="text" name="q"
+           placeholder="Search by name, brand, or category…"
+           value="{{ q }}" />
+  </div>
+
+  <select class="filter-select" name="status" onchange="this.form.submit()">
+    <option value=""          {% if not status %}selected{% endif %}>All Statuses</option>
+    <option value="Active"         {% if status=='Active' %}selected{% endif %}>Active</option>
+    <option value="Expiring Soon"  {% if status=='Expiring Soon' %}selected{% endif %}>Expiring Soon</option>
+    <option value="Expired"        {% if status=='Expired' %}selected{% endif %}>Expired</option>
+  </select>
+
+  <button class="btn btn-ghost" type="submit">Search</button>
+  {% if q or status %}
+  <a href="{{ url_for('products_list') }}" class="btn btn-ghost">✕ Clear</a>
+  {% endif %}
+</form>
+
+<!-- ── RESULTS COUNT ── -->
+{% if q or status %}
+<p class="result-meta">{{ products|length }} result{{ 's' if products|length != 1 }} found</p>
+{% endif %}
+
+<!-- ── PRODUCT CARDS ── -->
+{% if products %}
+<div class="product-grid">
+  {% for p in products %}
+  <div class="product-card {% if p.status == 'Expiring Soon' %}card-expiring{% elif p.status == 'Expired' %}card-expired{% endif %}">
+
+    <div class="product-card-top">
+      <div class="product-card-info">
+        <h3 class="product-name">{{ p.name }}</h3>
+        <p class="product-brand">{{ p.brand }}</p>
+      </div>
+      <span class="status-pill status-{{ p.status | lower | replace(' ', '-') }}">
+        {{ p.status }}
+      </span>
+    </div>
+
+    <div class="product-meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">Category</span>
+        <span class="meta-value">{{ p.category }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Store</span>
+        <span class="meta-value">{{ p.store_name or '—' }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Purchased</span>
+        <span class="meta-value">{{ p.purchase_date }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Warranty Expiry</span>
+        <span class="meta-value {% if p.status == 'Expired' %}text-red{% elif p.status == 'Expiring Soon' %}text-amber{% endif %}">
+          {{ p.warranty_expiry }}
+        </span>
+      </div>
+    </div>
+
+    {% if p.serial_number %}
+    <div class="serial-row">
+      <span class="serial-label">S/N</span>
+      <code class="serial-value">{{ p.serial_number }}</code>
+    </div>
+    {% endif %}
+
+    {% if p.status != 'Expired' and p.days_left is not none %}
+    <div class="days-bar-wrap">
+      <span class="days-bar-label">
+        {% if p.days_left == 0 %}Expires today!
+        {% elif p.days_left < 0 %}Expired {{ p.days_left|abs }} days ago
+        {% else %}{{ p.days_left }} days remaining{% endif %}
+      </span>
+    </div>
+    {% endif %}
+
+    <div class="product-card-footer">
+      <a href="{{ url_for('product_detail', pid=p.id) }}" class="btn-sm btn-outline">View Details</a>
+      <a href="{{ url_for('product_edit',   pid=p.id) }}" class="btn-sm btn-ghost-sm">Edit</a>
+      <form method="POST" action="{{ url_for('product_delete', pid=p.id) }}"
+            onsubmit="return confirmDelete('{{ p.name }}')">
+        <button type="submit" class="btn-sm btn-danger">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">🔍</div>
+  <h2 class="empty-title">No products found</h2>
+  <p class="empty-sub">
+    {% if q or status %}Try different search terms or clear the filter.
+    {% else %}Add your first product to get started.{% endif %}
+  </p>
+  {% if not q and not status %}
+  <a href="{{ url_for('product_create') }}" class="btn btn-primary">+ Add Product</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
